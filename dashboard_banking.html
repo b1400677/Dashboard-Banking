@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ĐDB Bank · Banking Analytics Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;0,9..144,900;1,9..144,400;1,9..144,600&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #F7F3EC;
+  --bg-card: #FFFFFF;
+  --ink: #1A1F2E;
+  --ink-soft: #3F4758;
+  --ink-mute: #7A8194;
+  --line: #E5DFD2;
+  --accent: #1F3A5C;           /* Banking deep navy */
+  --gold: #C8964A;             /* Banking gold */
+  --sage: #5E8566;
+  --alert: #B84545;
+  --warn: #D1A845;
+  --coral: #E06C35;
+  --teal: #3A7A85;
+  --plum: #6E4A6A;
+  --mint: #7BA688;
+  --shadow: 0 1px 2px rgba(26,31,46,0.04), 0 4px 16px rgba(26,31,46,0.06);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); color: var(--ink); font-family: 'Manrope', sans-serif; -webkit-font-smoothing: antialiased; }
+body { min-height: 100vh; padding: 24px; }
+.shell { max-width: 1440px; margin: 0 auto; }
+
+.masthead { display: flex; align-items: flex-end; justify-content: space-between; padding-bottom: 20px; margin-bottom: 24px; border-bottom: 1.5px solid var(--ink); gap: 24px; flex-wrap: wrap; }
+.brand { display: flex; flex-direction: column; gap: 4px; }
+.eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--gold); font-weight: 600; }
+.masthead h1 { font-family: 'Fraunces', serif; font-weight: 900; font-size: clamp(32px, 4vw, 52px); line-height: 1; letter-spacing: -0.02em; font-style: italic; }
+.masthead h1 em { font-style: normal; color: var(--accent); }
+.subtitle { font-size: 13px; color: var(--ink-soft); margin-top: 6px; max-width: 620px; }
+.company-badge { display: inline-block; margin-top: 8px; padding: 3px 10px; background: var(--ink); color: var(--bg); font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.1em; }
+.controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.data-status { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-family: 'JetBrains Mono', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-mute); }
+.data-status .status-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--sage); margin-right: 6px; }
+.data-status.loading .status-dot { background: var(--warn); animation: pulse 1s infinite; }
+.data-status.error .status-dot { background: var(--alert); }
+@keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.4} }
+.btn { font-family: 'Manrope', sans-serif; font-weight: 600; font-size: 13px; padding: 10px 16px; border: 1.5px solid var(--ink); background: var(--ink); color: var(--bg); cursor: pointer; transition: all 0.2s; letter-spacing: 0.01em; display: inline-flex; align-items: center; gap: 8px; }
+.btn:hover { background: var(--accent); border-color: var(--accent); }
+.btn.ghost { background: transparent; color: var(--ink); }
+.btn.ghost:hover { background: var(--ink); color: var(--bg); }
+.btn svg { width: 14px; height: 14px; }
+.btn.spinning svg { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.filters { background: var(--bg-card); padding: 14px 18px; margin-bottom: 20px; display: flex; gap: 18px; align-items: center; flex-wrap: wrap; border: 1px solid var(--line); box-shadow: var(--shadow); }
+.filter-group { display: flex; flex-direction: column; gap: 4px; }
+.filter-group label { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-mute); }
+.filter-group select { font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 500; padding: 6px 28px 6px 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; min-width: 140px; appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'><path d='M2 4l3 3 3-3' stroke='%231A1F2E' stroke-width='1.5' fill='none'/></svg>"); background-repeat: no-repeat; background-position: right 10px center; }
+.filter-group select:focus { outline: none; border-color: var(--accent); }
+.reset-filters { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--accent); text-decoration: underline; cursor: pointer; background: none; border: none; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 600; padding: 4px; }
+.filter-spacer { flex: 1; }
+.record-count { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-soft); }
+
+/* NPL Hero Banner - signature banking visual */
+.hero { background: var(--bg-card); border: 1px solid var(--line); box-shadow: var(--shadow); padding: 24px; margin-bottom: 20px; display: grid; grid-template-columns: 320px 1fr; gap: 24px; }
+.npl-hero { text-align: center; padding: 20px; background: linear-gradient(135deg, #FAF6EF 0%, #F0EDE5 100%); border-left: 4px solid var(--accent); }
+.npl-label { font-family: 'JetBrains Mono', monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.15em; color: var(--ink-mute); margin-bottom: 8px; }
+.npl-value { font-family: 'Fraunces', serif; font-weight: 900; font-size: 64px; line-height: 1; font-style: italic; color: var(--accent); }
+.npl-value .unit { font-size: 28px; color: var(--ink-mute); font-weight: 600; }
+.npl-value.warn { color: var(--warn); }
+.npl-value.alert { color: var(--alert); }
+.npl-status { display: inline-block; margin-top: 10px; padding: 3px 10px; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; }
+.npl-status.good { background: #DEE8E0; color: var(--sage); }
+.npl-status.warn { background: #F6EBCD; color: #8B6A15; }
+.npl-status.alert { background: #F4DCDC; color: var(--alert); }
+.npl-detail { font-size: 11px; color: var(--ink-soft); margin-top: 8px; font-family: 'JetBrains Mono', monospace; }
+
+.hero-kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.hero-kpi { padding: 14px; border: 1px solid var(--line); position: relative; }
+.hero-kpi::before { content: ''; position: absolute; top: 0; left: 0; width: 3px; height: 100%; background: var(--accent); }
+.hero-kpi.gold::before { background: var(--gold); }
+.hero-kpi.sage::before { background: var(--sage); }
+.hero-kpi.teal::before { background: var(--teal); }
+.hero-kpi.plum::before { background: var(--plum); }
+.hero-kpi.warn::before { background: var(--warn); }
+.hero-kpi-label { font-family: 'JetBrains Mono', monospace; font-size: 9px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-mute); margin-bottom: 6px; }
+.hero-kpi-value { font-family: 'Fraunces', serif; font-weight: 700; font-size: 24px; line-height: 1; font-style: italic; color: var(--ink); }
+.hero-kpi-value .unit { font-size: 13px; color: var(--ink-mute); font-weight: 500; font-family: 'Manrope', sans-serif; font-style: normal; }
+.hero-kpi-sub { font-size: 10px; color: var(--ink-soft); margin-top: 4px; }
+.hero-kpi-sub .badge { display: inline-block; padding: 1px 5px; font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 700; margin-left: 4px; }
+.badge.good { background: #DEE8E0; color: var(--sage); }
+.badge.warn { background: #F6EBCD; color: #8B6A15; }
+.badge.alert { background: #F4DCDC; color: var(--alert); }
+
+/* Regulatory compliance banner */
+.reg-banner { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 20px; }
+.reg-item { background: var(--bg-card); border: 1px solid var(--line); padding: 12px 14px; position: relative; display: flex; flex-direction: column; gap: 4px; }
+.reg-item .reg-label { font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-mute); }
+.reg-item .reg-value { font-family: 'Fraunces', serif; font-weight: 700; font-size: 22px; font-style: italic; line-height: 1; }
+.reg-item .reg-value.good { color: var(--sage); }
+.reg-item .reg-value.warn { color: var(--warn); }
+.reg-item .reg-value.alert { color: var(--alert); }
+.reg-item .reg-limit { font-size: 10px; color: var(--ink-mute); font-family: 'JetBrains Mono', monospace; margin-top: 2px; }
+.reg-item .reg-light { position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; border-radius: 50%; }
+.reg-item .reg-light.good { background: var(--sage); }
+.reg-item .reg-light.warn { background: var(--warn); }
+.reg-item .reg-light.alert { background: var(--alert); }
+
+/* Charts */
+.chart-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 20px; }
+.chart-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+.chart-card { background: var(--bg-card); padding: 20px; border: 1px solid var(--line); box-shadow: var(--shadow); display: flex; flex-direction: column; }
+.chart-card.tall { min-height: 420px; }
+.chart-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.chart-head h3 { font-family: 'Fraunces', serif; font-weight: 700; font-size: 20px; font-style: italic; letter-spacing: -0.01em; }
+.chart-head .note { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--ink-mute); letter-spacing: 0.08em; text-transform: uppercase; }
+.chart-body { flex: 1; position: relative; min-height: 300px; }
+
+/* NPL ladder visualization - signature banking visual */
+.npl-ladder { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; }
+.npl-group-row { display: grid; grid-template-columns: 180px 1fr 90px 90px; gap: 12px; align-items: center; padding: 10px 12px; background: #FAF6EF; border-left: 4px solid var(--sage); }
+.npl-group-row.group-2 { border-left-color: var(--warn); }
+.npl-group-row.group-3 { border-left-color: var(--coral); background: #FDF4EE; }
+.npl-group-row.group-4 { border-left-color: var(--alert); background: #FDEEEB; }
+.npl-group-row.group-5 { border-left-color: var(--ink); background: #F3EEE4; }
+.npl-group-name { font-family: 'Fraunces', serif; font-style: italic; font-weight: 700; font-size: 14px; }
+.npl-bar-track { height: 16px; background: var(--line); position: relative; }
+.npl-bar-fill { position: absolute; top: 0; left: 0; height: 100%; }
+.npl-bar-fill.g1 { background: var(--sage); }
+.npl-bar-fill.g2 { background: var(--warn); }
+.npl-bar-fill.g3 { background: var(--coral); }
+.npl-bar-fill.g4 { background: var(--alert); }
+.npl-bar-fill.g5 { background: var(--ink); }
+.npl-count { font-family: 'JetBrains Mono', monospace; font-size: 12px; text-align: right; font-weight: 600; }
+.npl-amount { font-family: 'JetBrains Mono', monospace; font-size: 12px; text-align: right; font-weight: 600; }
+
+/* Branch scorecard */
+.branch-card { background: var(--bg-card); padding: 20px; border: 1px solid var(--line); box-shadow: var(--shadow); margin-bottom: 20px; }
+.branch-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.branch-table thead { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-mute); border-bottom: 1.5px solid var(--ink); }
+.branch-table th { padding: 10px 8px; text-align: left; font-weight: 600; }
+.branch-table td { padding: 11px 8px; border-bottom: 1px solid var(--line); color: var(--ink-soft); }
+.branch-table tr:hover td { background: #FDFAF5; color: var(--ink); }
+.branch-table .branch-name { font-weight: 600; color: var(--ink); font-family: 'Fraunces', serif; font-style: italic; font-size: 13px; }
+.branch-table .num { text-align: right; font-family: 'JetBrains Mono', monospace; font-weight: 600; }
+.region-pill { display: inline-block; padding: 1px 6px; font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 600; letter-spacing: 0.04em; background: #F0EDE5; color: var(--ink-soft); }
+
+/* Footer */
+.footer { text-align: center; margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--line); font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--ink-mute); letter-spacing: 0.1em; text-transform: uppercase; }
+.footer em { color: var(--gold); font-style: italic; font-family: 'Fraunces', serif; text-transform: none; letter-spacing: 0; font-size: 12px; }
+
+.modal-overlay { position: fixed; inset: 0; background: rgba(26,31,46,0.5); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
+.modal-overlay.open { display: flex; }
+.modal { background: var(--bg-card); padding: 28px; max-width: 560px; width: 100%; border: 1.5px solid var(--ink); box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+.modal h2 { font-family: 'Fraunces', serif; font-size: 24px; font-style: italic; margin-bottom: 12px; }
+.modal p { font-size: 13px; color: var(--ink-soft); line-height: 1.6; margin-bottom: 16px; }
+.modal label { display: block; font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-mute); margin-bottom: 6px; }
+.modal input { width: 100%; font-family: 'JetBrains Mono', monospace; font-size: 12px; padding: 10px 12px; border: 1px solid var(--line); margin-bottom: 16px; }
+.modal input:focus { outline: none; border-color: var(--accent); }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.modal-hint { background: #FDFAF5; padding: 12px; border-left: 3px solid var(--warn); font-size: 12px; color: var(--ink-soft); margin-bottom: 16px; }
+.modal-hint code { font-family: 'JetBrains Mono', monospace; background: var(--bg); padding: 1px 4px; color: var(--accent); }
+
+@media (max-width: 1100px) { .reg-banner { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 960px) {
+  .hero { grid-template-columns: 1fr; }
+  .hero-kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  .reg-banner { grid-template-columns: repeat(2, 1fr); }
+  .chart-grid, .chart-row-2 { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  body { padding: 16px; }
+  .hero-kpi-grid { grid-template-columns: 1fr; }
+  .reg-banner { grid-template-columns: 1fr; }
+  .masthead { flex-direction: column; align-items: flex-start; }
+  .npl-group-row { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <header class="masthead">
+    <div class="brand">
+      <span class="eyebrow">Banking Analytics · Loan Portfolio &amp; Risk · Snapshot 31/03/2025</span>
+      <h1>Credit <em>Risk</em> &amp; Performance</h1>
+      <p class="subtitle">NPL classification (Nhóm 1-5 theo SBV) · CAR · CASA · NIM · LDR · 28 chi nhánh · 5,000 khách hàng · 4,500 khoản vay.</p>
+      <span class="company-badge">NGÂN HÀNG TMCP ĐÔNG DƯƠNG · ĐDB BANK · BASEL III COMPLIANT</span>
+    </div>
+    <div class="controls">
+      <div class="data-status" id="statusBox">
+        <span id="statusLabel"><span class="status-dot"></span>DỮ LIỆU NHÚNG</span>
+        <span id="statusDetail">—</span>
+      </div>
+      <button class="btn ghost" id="configBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33 1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82 1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Cấu hình</button>
+      <button class="btn" id="refreshBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M1 4v6h6M23 20v-6h-6"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/></svg><span id="refreshLabel">Refresh Data</span></button>
+    </div>
+  </header>
+
+  <section class="filters">
+    <div class="filter-group"><label>Region</label><select id="f-region"><option value="">Tất cả</option></select></div>
+    <div class="filter-group"><label>Branch type</label><select id="f-branchtype"><option value="">Tất cả</option></select></div>
+    <div class="filter-group"><label>Product</label><select id="f-product"><option value="">Tất cả loại vay</option></select></div>
+    <button class="reset-filters" id="resetBtn">↻ Reset</button>
+    <div class="filter-spacer"></div>
+    <div class="record-count">Snapshot: <span id="snapDate" style="color: var(--accent); font-weight: 700;">31/03/2025</span></div>
+  </section>
+
+  <!-- NPL Hero + 6 mini KPIs -->
+  <section class="hero">
+    <div class="npl-hero">
+      <div class="npl-label">NPL Ratio (Non-Performing Loans)</div>
+      <div class="npl-value" id="npl-value">—<span class="unit">%</span></div>
+      <div class="npl-status" id="npl-status">—</div>
+      <div class="npl-detail" id="npl-detail">— / — tỷ VND</div>
+    </div>
+
+    <div class="hero-kpi-grid">
+      <div class="hero-kpi gold">
+        <div class="hero-kpi-label">Tổng dư nợ (outstanding)</div>
+        <div class="hero-kpi-value" id="kpi-loan">—<span class="unit"> nghìn tỷ</span></div>
+        <div class="hero-kpi-sub" id="kpi-loan-sub">—</div>
+      </div>
+      <div class="hero-kpi sage">
+        <div class="hero-kpi-label">Tổng huy động (deposits)</div>
+        <div class="hero-kpi-value" id="kpi-deposit">—<span class="unit"> nghìn tỷ</span></div>
+        <div class="hero-kpi-sub" id="kpi-deposit-sub">—</div>
+      </div>
+      <div class="hero-kpi teal">
+        <div class="hero-kpi-label">CASA Ratio</div>
+        <div class="hero-kpi-value" id="kpi-casa">—<span class="unit"> %</span></div>
+        <div class="hero-kpi-sub" id="kpi-casa-sub">—</div>
+      </div>
+      <div class="hero-kpi plum">
+        <div class="hero-kpi-label">NIM · Net Interest Margin</div>
+        <div class="hero-kpi-value" id="kpi-nim">—<span class="unit"> %</span></div>
+        <div class="hero-kpi-sub" id="kpi-nim-sub">—</div>
+      </div>
+      <div class="hero-kpi warn">
+        <div class="hero-kpi-label">CIR · Cost-to-Income</div>
+        <div class="hero-kpi-value" id="kpi-cir">—<span class="unit"> %</span></div>
+        <div class="hero-kpi-sub" id="kpi-cir-sub">—</div>
+      </div>
+      <div class="hero-kpi gold">
+        <div class="hero-kpi-label">Net Profit (LTM)</div>
+        <div class="hero-kpi-value" id="kpi-profit">—<span class="unit"> tỷ</span></div>
+        <div class="hero-kpi-sub" id="kpi-profit-sub">—</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Regulatory Compliance Banner -->
+  <section class="reg-banner" id="regBanner"></section>
+
+  <!-- Row 1: NPL Ladder + P&L Trend -->
+  <section class="chart-grid">
+    <div class="chart-card tall">
+      <div class="chart-head"><h3>Xu hướng P&amp;L theo tháng</h3><span class="note">NII · Total Income · Net Profit</span></div>
+      <div class="chart-body"><canvas id="plChart"></canvas></div>
+    </div>
+    <div class="chart-card tall">
+      <div class="chart-head"><h3>Phân loại nợ theo SBV</h3><span class="note">Nhóm 1-5 (CIC classification)</span></div>
+      <div class="chart-body" style="overflow: auto;">
+        <div class="npl-ladder" id="nplLadder"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Row 2: Loan portfolio + Deposit mix -->
+  <section class="chart-row-2">
+    <div class="chart-card tall">
+      <div class="chart-head"><h3>Danh mục cho vay theo sản phẩm</h3><span class="note">Outstanding · NPL rate · interest rate</span></div>
+      <div class="chart-body"><canvas id="productChart"></canvas></div>
+    </div>
+    <div class="chart-card tall">
+      <div class="chart-head"><h3>Cơ cấu huy động</h3><span class="note">Deposit mix · CASA vs Term</span></div>
+      <div class="chart-body"><canvas id="depositChart"></canvas></div>
+    </div>
+  </section>
+
+  <!-- Row 3: Segment + Credit score -->
+  <section class="chart-row-2">
+    <div class="chart-card tall">
+      <div class="chart-head"><h3>NPL theo customer segment</h3><span class="note">Outstanding &amp; NPL rate per segment</span></div>
+      <div class="chart-body"><canvas id="segmentChart"></canvas></div>
+    </div>
+    <div class="chart-card tall">
+      <div class="chart-head"><h3>Phân bố credit score × NPL</h3><span class="note">Risk concentration</span></div>
+      <div class="chart-body"><canvas id="scoreChart"></canvas></div>
+    </div>
+  </section>
+
+  <!-- Branch scorecard -->
+  <section class="branch-card">
+    <div class="chart-head"><h3>Branch Performance Scorecard</h3><span class="note">28 chi nhánh · Loan · Deposit · CASA · NPL · LDR</span></div>
+    <table class="branch-table">
+      <thead>
+        <tr>
+          <th>Chi nhánh</th>
+          <th>Region</th>
+          <th style="text-align: right;">Khách hàng</th>
+          <th style="text-align: right;">Dư nợ (tỷ)</th>
+          <th style="text-align: right;">Huy động (tỷ)</th>
+          <th style="text-align: right;">LDR</th>
+          <th style="text-align: right;">CASA</th>
+          <th style="text-align: right;">NPL Rate</th>
+        </tr>
+      </thead>
+      <tbody id="branchBody"></tbody>
+    </table>
+  </section>
+
+  <footer class="footer">
+    <p>Data: <em>Ngân hàng TMCP Đông Dương</em> Core Banking System · Refresh lần cuối: <span id="lastRefresh">—</span></p>
+  </footer>
+</div>
+
+<div class="modal-overlay" id="configModal">
+  <div class="modal">
+    <h2>Cấu hình đồng bộ dữ liệu</h2>
+    <p>Dán URL Google Apps Script Web App.</p>
+    <div class="modal-hint">💡 Xem <code>google_apps_script_banking.gs</code> và <code>README_BANKING.md</code>.</div>
+    <label>Apps Script Web App URL</label>
+    <input type="text" id="apiUrlInput" placeholder="https://script.google.com/macros/s/AKfyc.../exec">
+    <div class="modal-actions">
+      <button class="btn ghost" id="clearUrlBtn">Xóa</button>
+      <button class="btn" id="saveUrlBtn">Lưu</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const EMBEDDED_DATA = {"dim_branches":[{"branch_id":"CN001","branch_name":"Hội sở chính","province":"Hà Nội","region":"Miền Bắc","branch_type":"Hội sở","employees":450,"opened_year":2005},{"branch_id":"CN002","branch_name":"CN Hà Nội - Ba Đình","province":"Hà Nội","region":"Miền Bắc","branch_type":"Chi nhánh lớn","employees":90,"opened_year":2013},{"branch_id":"CN003","branch_name":"CN Hà Nội - Cầu Giấy","province":"Hà Nội","region":"Miền Bắc","branch_type":"Chi nhánh lớn","employees":102,"opened_year":2014},{"branch_id":"CN004","branch_name":"CN Hà Nội - Hoàn Kiếm","province":"Hà Nội","region":"Miền Bắc","branch_type":"Chi nhánh","employees":40,"opened_year":2015},{"branch_id":"CN005","branch_name":"CN Hải Phòng","province":"Hải Phòng","region":"Miền Bắc","branch_type":"Chi nhánh lớn","employees":128,"opened_year":2015},{"branch_id":"CN006","branch_name":"CN Quảng Ninh","province":"Quảng Ninh","region":"Miền Bắc","branch_type":"Chi nhánh","employees":54,"opened_year":2011},{"branch_id":"CN007","branch_name":"CN Bắc Ninh","province":"Bắc Ninh","region":"Miền Bắc","branch_type":"Chi nhánh","employees":64,"opened_year":2016},{"branch_id":"CN008","branch_name":"CN Nam Định","province":"Nam Định","region":"Miền Bắc","branch_type":"Phòng giao dịch","employees":23,"opened_year":2015},{"branch_id":"CN009","branch_name":"CN Thái Nguyên","province":"Thái Nguyên","region":"Miền Bắc","branch_type":"Phòng giao dịch","employees":23,"opened_year":2018},{"branch_id":"CN010","branch_name":"CN Đà Nẵng","province":"Đà Nẵng","region":"Miền Trung","branch_type":"Chi nhánh lớn","employees":128,"opened_year":2007},{"branch_id":"CN011","branch_name":"CN Huế","province":"Thừa Thiên Huế","region":"Miền Trung","branch_type":"Chi nhánh","employees":66,"opened_year":2010},{"branch_id":"CN012","branch_name":"CN Nha Trang","province":"Khánh Hòa","region":"Miền Trung","branch_type":"Chi nhánh","employees":79,"opened_year":2010},{"branch_id":"CN013","branch_name":"CN Quy Nhơn","province":"Bình Định","region":"Miền Trung","branch_type":"Chi nhánh","employees":75,"opened_year":2018},{"branch_id":"CN014","branch_name":"CN Buôn Ma Thuột","province":"Đắk Lắk","region":"Miền Trung","branch_type":"Phòng giao dịch","employees":22,"opened_year":2018},{"branch_id":"CN015","branch_name":"CN TP.HCM - Q1","province":"TP.HCM","region":"Miền Nam","branch_type":"Chi nhánh lớn","employees":104,"opened_year":2006},{"branch_id":"CN016","branch_name":"CN TP.HCM - Q3","province":"TP.HCM","region":"Miền Nam","branch_type":"Chi nhánh lớn","employees":109,"opened_year":2012},{"branch_id":"CN017","branch_name":"CN TP.HCM - Q7","province":"TP.HCM","region":"Miền Nam","branch_type":"Chi nhánh","employees":69,"opened_year":2015},{"branch_id":"CN018","branch_name":"CN TP.HCM - Thủ Đức","province":"TP.HCM","region":"Miền Nam","branch_type":"Chi nhánh","employees":73,"opened_year":2010},{"branch_id":"CN019","branch_name":"CN TP.HCM - Tân Bình","province":"TP.HCM","region":"Miền Nam","branch_type":"Chi nhánh","employees":78,"opened_year":2011},{"branch_id":"CN020","branch_name":"CN Bình Dương","province":"Bình Dương","region":"Miền Nam","branch_type":"Chi nhánh lớn","employees":149,"opened_year":2009},{"branch_id":"CN021","branch_name":"CN Đồng Nai","province":"Đồng Nai","region":"Miền Nam","branch_type":"Chi nhánh","employees":53,"opened_year":2011},{"branch_id":"CN022","branch_name":"CN Vũng Tàu","province":"BR-VT","region":"Miền Nam","branch_type":"Chi nhánh","employees":55,"opened_year":2019},{"branch_id":"CN023","branch_name":"CN Cần Thơ","province":"Cần Thơ","region":"Miền Nam","branch_type":"Chi nhánh","employees":42,"opened_year":2011},{"branch_id":"CN024","branch_name":"CN An Giang","province":"An Giang","region":"Miền Nam","branch_type":"Phòng giao dịch","employees":45,"opened_year":2017},{"branch_id":"CN025","branch_name":"CN Kiên Giang","province":"Kiên Giang","region":"Miền Nam","branch_type":"Phòng giao dịch","employees":37,"opened_year":2020},{"branch_id":"CN026","branch_name":"CN Tiền Giang","province":"Tiền Giang","region":"Miền Nam","branch_type":"Phòng giao dịch","employees":22,"opened_year":2022},{"branch_id":"CN027","branch_name":"CN Long An","province":"Long An","region":"Miền Nam","branch_type":"Phòng giao dịch","employees":44,"opened_year":2019},{"branch_id":"CN028","branch_name":"CN Lâm Đồng","province":"Lâm Đồng","region":"Miền Nam","branch_type":"Phòng giao dịch","employees":34,"opened_year":2017}],"dim_products":[{"product_id":"L01","product_name":"Vay mua nhà","category":"Loan","sub_category":"Mortgage","target_rate_pct":9.5,"avg_tenor_months":240},{"product_id":"L02","product_name":"Vay mua ô tô","category":"Loan","sub_category":"Auto","target_rate_pct":10.5,"avg_tenor_months":60},{"product_id":"L03","product_name":"Vay SXKD (Business)","category":"Loan","sub_category":"Business","target_rate_pct":10.0,"avg_tenor_months":36},{"product_id":"L04","product_name":"Vay tiêu dùng tín chấp","category":"Loan","sub_category":"Unsecured","target_rate_pct":18.0,"avg_tenor_months":24},{"product_id":"L05","product_name":"Thẻ tín dụng","category":"Loan","sub_category":"Credit Card","target_rate_pct":28.0,"avg_tenor_months":12},{"product_id":"L06","product_name":"Vay doanh nghiệp lớn","category":"Loan","sub_category":"Corporate","target_rate_pct":8.5,"avg_tenor_months":60},{"product_id":"D01","product_name":"TK thanh toán","category":"Deposit","sub_category":"CASA","target_rate_pct":0.5,"avg_tenor_months":0},{"product_id":"D02","product_name":"TK tiết kiệm kỳ hạn ngắn","category":"Deposit","sub_category":"Term","target_rate_pct":4.0,"avg_tenor_months":6},{"product_id":"D03","product_name":"TK tiết kiệm kỳ hạn dài","category":"Deposit","sub_category":"Term","target_rate_pct":6.5,"avg_tenor_months":18},{"product_id":"D04","product_name":"Chứng chỉ tiền gửi","category":"Deposit","sub_category":"CD","target_rate_pct":7.2,"avg_tenor_months":24}],"bank_kpis":{"total_customers":5000,"total_branches":28,"total_loans_vnd":11747029108723,"total_deposits_vnd":14325645248142,"npl_amount_vnd":331300890006,"npl_rate_pct":2.82,"casa_amount_vnd":4297693573060,"casa_ratio_pct":30.0,"ldr_pct":82.0,"nim_pct":3.49,"cir_pct":42.3,"car_pct":11.5,"roa_pct":1.25,"roe_pct":10.9,"total_net_profit_vnd":238987116013,"total_income_vnd":699514223376},"loans_by_status":[{"loan_status":"Nhóm 1 (Standard)","count":3964,"amount":10348125266945},{"loan_status":"Nhóm 2 (Watch)","count":413,"amount":1067602951772},{"loan_status":"Nhóm 3 (Substandard)","count":56,"amount":90451420941},{"loan_status":"Nhóm 4 (Doubtful)","count":38,"amount":111418683553},{"loan_status":"Nhóm 5 (Loss)","count":29,"amount":129430785512}],"loans_by_product":[{"sub_category":"Auto","count":691,"amount":609296522821,"avg_rate":11.04,"npl_count":25,"npl_amount":23404946122,"npl_rate_pct":3.84},{"sub_category":"Business","count":1000,"amount":717259936131,"avg_rate":10.0,"npl_count":18,"npl_amount":20169688180,"npl_rate_pct":2.81},{"sub_category":"Corporate","count":350,"amount":5887118469624,"avg_rate":8.56,"npl_count":6,"npl_amount":146099766958,"npl_rate_pct":2.48},{"sub_category":"Credit Card","count":535,"amount":12561985803,"avg_rate":28.7,"npl_count":13,"npl_amount":958828632,"npl_rate_pct":7.63},{"sub_category":"Mortgage","count":1130,"amount":4476589593395,"avg_rate":10.08,"npl_count":32,"npl_amount":137818376836,"npl_rate_pct":3.08},{"sub_category":"Unsecured","count":794,"amount":44202600949,"avg_rate":18.6,"npl_count":29,"npl_amount":2849283278,"npl_rate_pct":6.45}],"loans_by_segment":[{"customer_segment":"Mass Affluent","count":699,"amount":1182622739836,"npl_count":10,"npl_amount":8006163452,"npl_rate_pct":0.68},{"customer_segment":"Priority","count":786,"amount":2369938643169,"npl_count":2,"npl_amount":55551580535,"npl_rate_pct":2.34},{"customer_segment":"Private Banking","count":126,"amount":234394294263,"npl_count":2,"npl_amount":5854864488,"npl_rate_pct":2.5},{"customer_segment":"Retail","count":1921,"amount":3073829659439,"npl_count":86,"npl_amount":151079488616,"npl_rate_pct":4.92},{"customer_segment":"SME","count":968,"amount":4886243772016,"npl_count":23,"npl_amount":110808792915,"npl_rate_pct":2.27}],"deposits_by_type":[{"sub_category":"CASA","count":3556,"amount":4297693573060,"avg_rate":0.55},{"sub_category":"CD","count":400,"amount":3045978614640,"avg_rate":7.25},{"sub_category":"Term","count":4044,"amount":6981973060442,"avg_rate":5.02}],"score_distribution":[{"score_band":"Poor (<550)","is_npl":false,"count":418},{"score_band":"Poor (<550)","is_npl":true,"count":44},{"score_band":"Fair (550-620)","is_npl":false,"count":819},{"score_band":"Fair (550-620)","is_npl":true,"count":39},{"score_band":"Good (620-680)","is_npl":false,"count":1094},{"score_band":"Good (620-680)","is_npl":true,"count":18},{"score_band":"Very Good (680-720)","is_npl":false,"count":927},{"score_band":"Very Good (680-720)","is_npl":true,"count":15},{"score_band":"Excellent (720+)","is_npl":false,"count":1119},{"score_band":"Excellent (720+)","is_npl":true,"count":7}],"disbursement_trend":[{"disbursement_month":"2022-04","count":144,"amount":460305000000},{"disbursement_month":"2022-05","count":125,"amount":537004000000},{"disbursement_month":"2022-06","count":98,"amount":288717000000},{"disbursement_month":"2022-07","count":132,"amount":732693000000},{"disbursement_month":"2022-08","count":155,"amount":550254000000},{"disbursement_month":"2022-09","count":133,"amount":295234000000},{"disbursement_month":"2022-10","count":120,"amount":383457000000},{"disbursement_month":"2022-11","count":131,"amount":365342000000},{"disbursement_month":"2022-12","count":145,"amount":655714000000},{"disbursement_month":"2023-01","count":130,"amount":614604000000},{"disbursement_month":"2023-02","count":133,"amount":595128000000},{"disbursement_month":"2023-03","count":131,"amount":453761000000},{"disbursement_month":"2023-04","count":133,"amount":389910000000},{"disbursement_month":"2023-05","count":116,"amount":322952000000},{"disbursement_month":"2023-06","count":114,"amount":477188000000},{"disbursement_month":"2023-07","count":122,"amount":483222000000},{"disbursement_month":"2023-08","count":131,"amount":488708000000},{"disbursement_month":"2023-09","count":122,"amount":543815000000},{"disbursement_month":"2023-10","count":111,"amount":478939000000},{"disbursement_month":"2023-11","count":114,"amount":438910000000},{"disbursement_month":"2023-12","count":135,"amount":451028000000},{"disbursement_month":"2024-01","count":130,"amount":454260000000},{"disbursement_month":"2024-02","count":103,"amount":340819000000},{"disbursement_month":"2024-03","count":130,"amount":409021000000},{"disbursement_month":"2024-04","count":131,"amount":417939000000},{"disbursement_month":"2024-05","count":122,"amount":435512000000},{"disbursement_month":"2024-06","count":133,"amount":429488000000},{"disbursement_month":"2024-07","count":134,"amount":310435000000},{"disbursement_month":"2024-08","count":155,"amount":568830000000},{"disbursement_month":"2024-09","count":118,"amount":524703000000},{"disbursement_month":"2024-10","count":138,"amount":566921000000},{"disbursement_month":"2024-11","count":125,"amount":457729000000},{"disbursement_month":"2024-12","count":125,"amount":346209000000},{"disbursement_month":"2025-01","count":164,"amount":545484000000},{"disbursement_month":"2025-02","count":112,"amount":682821000000},{"disbursement_month":"2025-03","count":5,"amount":63394000000}],"monthly_pl":[{"month":"2024-01","interest_income_vnd":79622744195,"interest_expense_vnd":46084880536,"nii_vnd":33537863659,"fee_income_vnd":10567561075,"other_income_vnd":1798361098,"total_income_vnd":45903785832,"opex_vnd":19837455098,"provisions_vnd":6531290363,"profit_before_tax_vnd":19535040371,"tax_vnd":3907008074,"net_profit_vnd":15628032297},{"month":"2024-02","interest_income_vnd":80232556461,"interest_expense_vnd":47787658052,"nii_vnd":32444898409,"fee_income_vnd":8232878885,"other_income_vnd":2325724428,"total_income_vnd":43003501722,"opex_vnd":17381642358,"provisions_vnd":5772125683,"profit_before_tax_vnd":19849733681,"tax_vnd":3969946736,"net_profit_vnd":15879786945},{"month":"2024-03","interest_income_vnd":83264771906,"interest_expense_vnd":49312940022,"nii_vnd":33951831884,"fee_income_vnd":8908288308,"other_income_vnd":2076560184,"total_income_vnd":44936680376,"opex_vnd":19666358120,"provisions_vnd":8138154967,"profit_before_tax_vnd":17132167289,"tax_vnd":3426433457,"net_profit_vnd":13705733832},{"month":"2024-04","interest_income_vnd":81837951808,"interest_expense_vnd":47258777871,"nii_vnd":34579173937,"fee_income_vnd":12020602994,"other_income_vnd":1809498227,"total_income_vnd":48409275158,"opex_vnd":21857180214,"provisions_vnd":6321246619,"profit_before_tax_vnd":20230848325,"tax_vnd":4046169665,"net_profit_vnd":16184678660},{"month":"2024-05","interest_income_vnd":78726563728,"interest_expense_vnd":45927026557,"nii_vnd":32799537171,"fee_income_vnd":9211690398,"other_income_vnd":2978405201,"total_income_vnd":44989632770,"opex_vnd":18483701915,"provisions_vnd":7127386932,"profit_before_tax_vnd":19378543923,"tax_vnd":3875708784,"net_profit_vnd":15502835139},{"month":"2024-06","interest_income_vnd":81976127078,"interest_expense_vnd":47142821648,"nii_vnd":34833305430,"fee_income_vnd":10616301384,"other_income_vnd":1851022648,"total_income_vnd":47300629462,"opex_vnd":19089402156,"provisions_vnd":6090300707,"profit_before_tax_vnd":22120926599,"tax_vnd":4424185319,"net_profit_vnd":17696741280},{"month":"2024-07","interest_income_vnd":82410264054,"interest_expense_vnd":47406388513,"nii_vnd":35003875541,"fee_income_vnd":9850605730,"other_income_vnd":2775040506,"total_income_vnd":47629521777,"opex_vnd":20346906018,"provisions_vnd":6349290440,"profit_before_tax_vnd":20933325319,"tax_vnd":4186665063,"net_profit_vnd":16746660256},{"month":"2024-08","interest_income_vnd":84174889800,"interest_expense_vnd":48702392048,"nii_vnd":35472497752,"fee_income_vnd":9733995730,"other_income_vnd":2792437076,"total_income_vnd":47998930558,"opex_vnd":20712104454,"provisions_vnd":7937796759,"profit_before_tax_vnd":19349029345,"tax_vnd":3869805869,"net_profit_vnd":15479223476},{"month":"2024-09","interest_income_vnd":81945031449,"interest_expense_vnd":46739508043,"nii_vnd":35205523406,"fee_income_vnd":12252137705,"other_income_vnd":1968104546,"total_income_vnd":49425765657,"opex_vnd":21010268699,"provisions_vnd":7612027031,"profit_before_tax_vnd":20803469927,"tax_vnd":4160693985,"net_profit_vnd":16642775942},{"month":"2024-10","interest_income_vnd":80530763761,"interest_expense_vnd":47699447258,"nii_vnd":32831316503,"fee_income_vnd":8336551712,"other_income_vnd":2738486139,"total_income_vnd":43906354354,"opex_vnd":19576712904,"provisions_vnd":7103714866,"profit_before_tax_vnd":17225926584,"tax_vnd":3445185316,"net_profit_vnd":13780741268},{"month":"2024-11","interest_income_vnd":82668685449,"interest_expense_vnd":46862755141,"nii_vnd":35805930308,"fee_income_vnd":11441052319,"other_income_vnd":2854394835,"total_income_vnd":50101377462,"opex_vnd":21783763895,"provisions_vnd":6781191769,"profit_before_tax_vnd":21536421798,"tax_vnd":4307284359,"net_profit_vnd":17229137439},{"month":"2024-12","interest_income_vnd":85535530927,"interest_expense_vnd":49875598699,"nii_vnd":35659932228,"fee_income_vnd":10605614515,"other_income_vnd":2967177743,"total_income_vnd":49232724486,"opex_vnd":19872305067,"provisions_vnd":7458389258,"profit_before_tax_vnd":21902030161,"tax_vnd":4380406032,"net_profit_vnd":17521624129},{"month":"2025-01","interest_income_vnd":84973872655,"interest_expense_vnd":50106789994,"nii_vnd":34867082661,"fee_income_vnd":11582582612,"other_income_vnd":2239504930,"total_income_vnd":48689170203,"opex_vnd":20602699993,"provisions_vnd":7367725165,"profit_before_tax_vnd":20718745045,"tax_vnd":4143749009,"net_profit_vnd":16574996036},{"month":"2025-02","interest_income_vnd":79868442300,"interest_expense_vnd":47569237580,"nii_vnd":32299204720,"fee_income_vnd":8617584079,"other_income_vnd":1804065287,"total_income_vnd":42720854086,"opex_vnd":17239456623,"provisions_vnd":7642650440,"profit_before_tax_vnd":17838747023,"tax_vnd":3567749404,"net_profit_vnd":14270997619},{"month":"2025-03","interest_income_vnd":79285172687,"interest_expense_vnd":46546957374,"nii_vnd":32738215313,"fee_income_vnd":9464453384,"other_income_vnd":3063350776,"total_income_vnd":45266019473,"opex_vnd":18325263474,"provisions_vnd":6761816381,"profit_before_tax_vnd":20178939618,"tax_vnd":4035787923,"net_profit_vnd":16143151695}],"summary_by_branch":[{"branch_id":"CN021","branch_name":"CN Đồng Nai","province":"Đồng Nai","region":"Miền Nam","branch_type":"Chi nhánh","employees":53,"total_customers":181,"total_loans_count":169,"total_loans_vnd":595849125991,"total_deposits_count":284,"total_deposits_vnd":435386718768,"casa_deposit_vnd":154996808967,"casa_ratio_pct":35.6,"ldr_pct":136.9,"npl_count":6,"npl_amount_vnd":5757715875,"npl_rate_pct":0.97},{"branch_id":"CN011","branch_name":"CN Huế","province":"Thừa Thiên Huế","region":"Miền Trung","branch_type":"Chi nhánh","employees":66,"total_customers":195,"total_loans_count":178,"total_loans_vnd":588305820519,"total_deposits_count":329,"total_deposits_vnd":424110149364,"casa_deposit_vnd":144350076523,"casa_ratio_pct":34.0,"ldr_pct":138.7,"npl_count":2,"npl_amount_vnd":1210879190,"npl_rate_pct":0.21},{"branch_id":"CN012","branch_name":"CN Nha Trang","province":"Khánh Hòa","region":"Miền Trung","branch_type":"Chi nhánh","employees":79,"total_customers":206,"total_loans_count":225,"total_loans_vnd":584282538136,"total_deposits_count":325,"total_deposits_vnd":803750806411,"casa_deposit_vnd":237452884041,"casa_ratio_pct":29.5,"ldr_pct":72.7,"npl_count":5,"npl_amount_vnd":11210415799,"npl_rate_pct":1.92},{"branch_id":"CN016","branch_name":"CN TP.HCM - Q3","province":"TP.HCM","region":"Miền Nam","branch_type":"Chi nhánh lớn","employees":109,"total_customers":168,"total_loans_count":148,"total_loans_vnd":574639315895,"total_deposits_count":261,"total_deposits_vnd":413479404021,"casa_deposit_vnd":84405066859,"casa_ratio_pct":20.4,"ldr_pct":139.0,"npl_count":7,"npl_amount_vnd":35452043769,"npl_rate_pct":6.17},{"branch_id":"CN004","branch_name":"CN Hà Nội - Hoàn Kiếm","province":"Hà Nội","region":"Miền Bắc","branch_type":"Chi nhánh","employees":40,"total_customers":187,"total_loans_count":176,"total_loans_vnd":550834104606,"total_deposits_count":299,"total_deposits_vnd":589300926895,"casa_deposit_vnd":182365809617,"casa_ratio_pct":30.9,"ldr_pct":93.5,"npl_count":3,"npl_amount_vnd":41604644599,"npl_rate_pct":7.55},{"branch_id":"CN015","branch_name":"CN TP.HCM - Q1","province":"TP.HCM","region":"Miền Nam","branch_type":"Chi nhánh lớn","employees":104,"total_customers":192,"total_loans_count":172,"total_loans_vnd":499984443687,"total_deposits_count":287,"total_deposits_vnd":696567341724,"casa_deposit_vnd":197051817542,"casa_ratio_pct":28.3,"ldr_pct":71.8,"npl_count":5,"npl_amount_vnd":24051883047,"npl_rate_pct":4.81},{"branch_id":"CN006","branch_name":"CN Quảng Ninh","province":"Quảng Ninh","region":"Miền Bắc","branch_type":"Chi nhánh","employees":54,"total_customers":192,"total_loans_count":169,"total_loans_vnd":488811245515,"total_deposits_count":295,"total_deposits_vnd":639111556025,"casa_deposit_vnd":142139279674,"casa_ratio_pct":22.2,"ldr_pct":76.5,"npl_count":5,"npl_amount_vnd":31982346208,"npl_rate_pct":6.54},{"branch_id":"CN013","branch_name":"CN Quy Nhơn","province":"Bình Định","region":"Miền Trung","branch_type":"Chi nhánh","employees":75,"total_customers":175,"total_loans_count":154,"total_loans_vnd":484175592714,"total_deposits_count":284,"total_deposits_vnd":511836326781,"casa_deposit_vnd":93842509964,"casa_ratio_pct":18.3,"ldr_pct":94.6,"npl_count":3,"npl_amount_vnd":24745958422,"npl_rate_pct":5.11},{"branch_id":"CN001","branch_name":"Hội sở chính","province":"Hà Nội","region":"Miền Bắc","branch_type":"Hội sở","employees":450,"total_customers":179,"total_loans_count":196,"total_loans_vnd":471055626652,"total_deposits_count":301,"total_deposits_vnd":495403328454,"casa_deposit_vnd":185748495038,"casa_ratio_pct":37.5,"ldr_pct":95.1,"npl_count":12,"npl_amount_vnd":17463387283,"npl_rate_pct":3.71},{"branch_id":"CN020","branch_name":"CN Bình Dương","province":"Bình Dương","region":"Miền Nam","branch_type":"Chi nhánh lớn","employees":149,"total_customers":190,"total_loans_count":160,"total_loans_vnd":458460737205,"total_deposits_count":301,"total_deposits_vnd":436626177153,"casa_deposit_vnd":113964086196,"casa_ratio_pct":26.1,"ldr_pct":105.0,"npl_count":2,"npl_amount_vnd":7013688344,"npl_rate_pct":1.53},{"branch_id":"CN024","branch_name":"CN An Giang","province":"An Giang","region":"Miền Nam","branch_type":"Phòng giao dịch","employees":45,"total_customers":183,"total_loans_count":155,"total_loans_vnd":440770139081,"total_deposits_count":257,"total_deposits_vnd":606029335535,"casa_deposit_vnd":199524419347,"casa_ratio_pct":32.9,"ldr_pct":72.7,"npl_count":5,"npl_amount_vnd":13747914912,"npl_rate_pct":3.12},{"branch_id":"CN019","branch_name":"CN TP.HCM - Tân Bình","province":"TP.HCM","region":"Miền Nam","branch_type":"Chi nhánh","employees":78,"total_customers":186,"total_loans_count":174,"total_loans_vnd":436901920449,"total_deposits_count":300,"total_deposits_vnd":574141361405,"casa_deposit_vnd":180474996473,"casa_ratio_pct":31.4,"ldr_pct":76.1,"npl_count":6,"npl_amount_vnd":3286257534,"npl_rate_pct":0.75},{"branch_id":"CN026","branch_name":"CN Tiền Giang","province":"Tiền Giang","region":"Miền Nam","branch_type":"Phòng giao dịch","employees":22,"total_customers":173,"total_loans_count":170,"total_loans_vnd":436791796711,"total_deposits_count":276,"total_deposits_vnd":316486704517,"casa_deposit_vnd":102531939081,"casa_ratio_pct":32.4,"ldr_pct":138.0,"npl_count":4,"npl_amount_vnd":6927340796,"npl_rate_pct":1.59},{"branch_id":"CN027","branch_name":"CN Long An","province":"Long An","region":"Miền Nam","branch_type":"Phòng giao dịch","employees":44,"total_customers":151,"total_loans_count":125,"total_loans_vnd":407862023482,"total_deposits_count":233,"total_deposits_vnd":345073534634,"casa_deposit_vnd":117916093467,"casa_ratio_pct":34.2,"ldr_pct":118.2,"npl_count":8,"npl_amount_vnd":16614562575,"npl_rate_pct":4.07},{"branch_id":"CN028","branch_name":"CN Lâm Đồng","province":"Lâm Đồng","region":"Miền Nam","branch_type":"Phòng giao dịch","employees":34,"total_customers":167,"total_loans_count":142,"total_loans_vnd":400953838773,"total_deposits_count":275,"total_deposits_vnd":534562099084,"casa_deposit_vnd":123821248298,"casa_ratio_pct":23.2,"ldr_pct":75.0,"npl_count":4,"npl_amount_vnd":12891718617,"npl_rate_pct":3.22},{"branch_id":"CN008","branch_name":"CN Nam Định","province":"Nam Định","region":"Miền Bắc","branch_type":"Phòng giao dịch","employees":23,"total_customers":170,"total_loans_count":151,"total_loans_vnd":382344502053,"total_deposits_count":282,"total_deposits_vnd":428206818845,"casa_deposit_vnd":142471730349,"casa_ratio_pct":33.3,"ldr_pct":89.3,"npl_count":3,"npl_amount_vnd":6720954016,"npl_rate_pct":1.76},{"branch_id":"CN010","branch_name":"CN Đà Nẵng","province":"Đà Nẵng","region":"Miền Trung","branch_type":"Chi nhánh lớn","employees":128,"total_customers":174,"total_loans_count":156,"total_loans_vnd":375512804486,"total_deposits_count":314,"total_deposits_vnd":618199800170,"casa_deposit_vnd":210470357271,"casa_ratio_pct":34.0,"ldr_pct":60.7,"npl_count":3,"npl_amount_vnd":7361722463,"npl_rate_pct":1.96},{"branch_id":"CN014","branch_name":"CN Buôn Ma Thuột","province":"Đắk Lắk","region":"Miền Trung","branch_type":"Phòng giao dịch","employees":22,"total_customers":182,"total_loans_count":163,"total_loans_vnd":369041090308,"total_deposits_count":305,"total_deposits_vnd":662993455025,"casa_deposit_vnd":243578287448,"casa_ratio_pct":36.7,"ldr_pct":55.7,"npl_count":2,"npl_amount_vnd":5102079662,"npl_rate_pct":1.38},{"branch_id":"CN017","branch_name":"CN TP.HCM - Q7","province":"TP.HCM","region":"Miền Nam","branch_type":"Chi nhánh","employees":69,"total_customers":171,"total_loans_count":164,"total_loans_vnd":369003743704,"total_deposits_count":285,"total_deposits_vnd":431458032594,"casa_deposit_vnd":152308114296,"casa_ratio_pct":35.3,"ldr_pct":85.5,"npl_count":4,"npl_amount_vnd":1256981711,"npl_rate_pct":0.34},{"branch_id":"CN007","branch_name":"CN Bắc Ninh","province":"Bắc Ninh","region":"Miền Bắc","branch_type":"Chi nhánh","employees":64,"total_customers":148,"total_loans_count":125,"total_loans_vnd":355448518566,"total_deposits_count":210,"total_deposits_vnd":434580346536,"casa_deposit_vnd":93730307959,"casa_ratio_pct":21.6,"ldr_pct":81.8,"npl_count":2,"npl_amount_vnd":8517731361,"npl_rate_pct":2.4},{"branch_id":"CN025","branch_name":"CN Kiên Giang","province":"Kiên Giang","region":"Miền Nam","branch_type":"Phòng giao dịch","employees":37,"total_customers":194,"total_loans_count":162,"total_loans_vnd":350334854074,"total_deposits_count":333,"total_deposits_vnd":513497950478,"casa_deposit_vnd":181168987195,"casa_ratio_pct":35.3,"ldr_pct":68.2,"npl_count":4,"npl_amount_vnd":2221700382,"npl_rate_pct":0.63},{"branch_id":"CN009","branch_name":"CN Thái Nguyên","province":"Thái Nguyên","region":"Miền Bắc","branch_type":"Phòng giao dịch","employees":23,"total_customers":173,"total_loans_count":141,"total_loans_vnd":335535211304,"total_deposits_count":271,"total_deposits_vnd":431228505465,"casa_deposit_vnd":111358504146,"casa_ratio_pct":25.8,"ldr_pct":77.8,"npl_count":3,"npl_amount_vnd":1284963971,"npl_rate_pct":0.38},{"branch_id":"CN002","branch_name":"CN Hà Nội - Ba Đình","province":"Hà Nội","region":"Miền Bắc","branch_type":"Chi nhánh lớn","employees":90,"total_customers":179,"total_loans_count":159,"total_loans_vnd":319192727969,"total_deposits_count":269,"total_deposits_vnd":367343432106,"casa_deposit_vnd":106945221655,"casa_ratio_pct":29.1,"ldr_pct":86.9,"npl_count":3,"npl_amount_vnd":12959232988,"npl_rate_pct":4.06},{"branch_id":"CN003","branch_name":"CN Hà Nội - Cầu Giấy","province":"Hà Nội","region":"Miền Bắc","branch_type":"Chi nhánh lớn","employees":102,"total_customers":178,"total_loans_count":157,"total_loans_vnd":315322308815,"total_deposits_count":295,"total_deposits_vnd":652394876355,"casa_deposit_vnd":213503969596,"casa_ratio_pct":32.7,"ldr_pct":48.3,"npl_count":5,"npl_amount_vnd":14030795904,"npl_rate_pct":4.45},{"branch_id":"CN023","branch_name":"CN Cần Thơ","province":"Cần Thơ","region":"Miền Nam","branch_type":"Chi nhánh","employees":42,"total_customers":183,"total_loans_count":169,"total_loans_vnd":312184137786,"total_deposits_count":276,"total_deposits_vnd":352510778168,"casa_deposit_vnd":89179889469,"casa_ratio_pct":25.3,"ldr_pct":88.6,"npl_count":5,"npl_amount_vnd":4472877829,"npl_rate_pct":1.43},{"branch_id":"CN018","branch_name":"CN TP.HCM - Thủ Đức","province":"TP.HCM","region":"Miền Nam","branch_type":"Chi nhánh","employees":73,"total_customers":177,"total_loans_count":151,"total_loans_vnd":286008013440,"total_deposits_count":306,"total_deposits_vnd":514903405115,"casa_deposit_vnd":155765601093,"casa_ratio_pct":30.3,"ldr_pct":55.5,"npl_count":7,"npl_amount_vnd":7563008731,"npl_rate_pct":2.64},{"branch_id":"CN005","branch_name":"CN Hải Phòng","province":"Hải Phòng","region":"Miền Bắc","branch_type":"Chi nhánh lớn","employees":128,"total_customers":154,"total_loans_count":139,"total_loans_vnd":283552695220,"total_deposits_count":248,"total_deposits_vnd":466164477237,"casa_deposit_vnd":172886810180,"casa_ratio_pct":37.1,"ldr_pct":60.8,"npl_count":5,"npl_amount_vnd":5848084018,"npl_rate_pct":2.06},{"branch_id":"CN022","branch_name":"CN Vũng Tàu","province":"BR-VT","region":"Miền Nam","branch_type":"Chi nhánh","employees":55,"total_customers":192,"total_loans_count":150,"total_loans_vnd":273870231582,"total_deposits_count":299,"total_deposits_vnd":630297599277,"casa_deposit_vnd":163740261316,"casa_ratio_pct":26.0,"ldr_pct":43.5,"npl_count":0,"npl_amount_vnd":0,"npl_rate_pct":0.0}],"meta":{"source":"embedded","bank":"Ngân hàng TMCP Đông Dương","snapshot_date":"2025-03-31","total_loans":4500,"total_deposits":8000}};
+
+let DATA = EMBEDDED_DATA;
+let filters = { region: '', branchtype: '', product: '' };
+let charts = {};
+
+const PALETTE = {
+  accent: '#1F3A5C', gold: '#C8964A', sage: '#5E8566', alert: '#B84545', warn: '#D1A845',
+  coral: '#E06C35', teal: '#3A7A85', plum: '#6E4A6A', mint: '#7BA688', navy: '#1F3A5C',
+  ink: '#1A1F2E', mute: '#7A8194', line: '#E5DFD2',
+  groupColors: {
+    'Nhóm 1 (Standard)': '#5E8566',
+    'Nhóm 2 (Watch)': '#D1A845',
+    'Nhóm 3 (Substandard)': '#E06C35',
+    'Nhóm 4 (Doubtful)': '#B84545',
+    'Nhóm 5 (Loss)': '#1A1F2E'
+  },
+  productColors: {
+    'Mortgage': '#1F3A5C', 'Auto': '#3A7A85', 'Business': '#5E8566',
+    'Unsecured': '#E06C35', 'Credit Card': '#B84545', 'Corporate': '#C8964A'
+  },
+  depositColors: {
+    'CASA': '#5E8566', 'Term': '#1F3A5C', 'CD': '#C8964A'
+  },
+  segmentColors: {
+    'Retail': '#3A7A85', 'Mass Affluent': '#5E8566', 'Priority': '#C8964A',
+    'Private Banking': '#1F3A5C', 'SME': '#E06C35'
+  }
+};
+
+Chart.defaults.font.family = "'Manrope', sans-serif";
+Chart.defaults.font.size = 11;
+Chart.defaults.color = PALETTE.ink;
+
+function fmtNum(n) {
+  if (n >= 1e12) return (n/1e12).toFixed(2);
+  if (n >= 1e9) return (n/1e9).toFixed(1);
+  if (n >= 1e6) return (n/1e6).toFixed(1);
+  return Math.round(n).toLocaleString('vi-VN');
+}
+
+function fmtInt(n) { return Math.round(n).toLocaleString('vi-VN'); }
+
+function init() {
+  populateFilters();
+  attachEvents();
+  render();
+  document.getElementById('lastRefresh').textContent = new Date().toLocaleString('vi-VN');
+  const savedUrl = localStorage.getItem('bankingAppsScriptUrl');
+  if (savedUrl) document.getElementById('apiUrlInput').value = savedUrl;
+  updateStatus('embedded');
+}
+
+function populateFilters() {
+  const regions = [...new Set(DATA.dim_branches.map(b => b.region))];
+  const types = [...new Set(DATA.dim_branches.map(b => b.branch_type))];
+  const products = [...new Set(DATA.loans_by_product.map(p => p.sub_category))];
+
+  const fill = (id, vals) => {
+    const sel = document.getElementById(id);
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">Tất cả</option>' + vals.sort().map(v => `<option value="${v}">${v}</option>`).join('');
+    sel.value = cur;
+  };
+  fill('f-region', regions);
+  fill('f-branchtype', types);
+  fill('f-product', products);
+}
+
+function attachEvents() {
+  ['f-region','f-branchtype','f-product'].forEach(id => {
+    document.getElementById(id).addEventListener('change', e => {
+      filters[id.replace('f-','')] = e.target.value;
+      render();
+    });
+  });
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    filters = { region: '', branchtype: '', product: '' };
+    ['f-region','f-branchtype','f-product'].forEach(id => document.getElementById(id).value = '');
+    render();
+  });
+  document.getElementById('refreshBtn').addEventListener('click', refreshData);
+  document.getElementById('configBtn').addEventListener('click', () => document.getElementById('configModal').classList.add('open'));
+  document.getElementById('saveUrlBtn').addEventListener('click', () => {
+    const url = document.getElementById('apiUrlInput').value.trim();
+    if (url) { localStorage.setItem('bankingAppsScriptUrl', url); document.getElementById('configModal').classList.remove('open'); refreshData(); }
+  });
+  document.getElementById('clearUrlBtn').addEventListener('click', () => {
+    localStorage.removeItem('bankingAppsScriptUrl'); document.getElementById('apiUrlInput').value = '';
+    DATA = EMBEDDED_DATA; updateStatus('embedded'); document.getElementById('configModal').classList.remove('open'); render();
+  });
+  document.getElementById('configModal').addEventListener('click', e => { if (e.target.id === 'configModal') e.target.classList.remove('open'); });
+}
+
+async function refreshData() {
+  const url = localStorage.getItem('bankingAppsScriptUrl');
+  const btn = document.getElementById('refreshBtn');
+  const label = document.getElementById('refreshLabel');
+  if (!url) { document.getElementById('configModal').classList.add('open'); return; }
+  btn.classList.add('spinning'); label.textContent = 'Đang đồng bộ...'; updateStatus('loading');
+  try {
+    const res = await fetch(url, { method: 'GET', redirect: 'follow' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const json = await res.json();
+    if (!json.bank_kpis) throw new Error('Cấu trúc dữ liệu không hợp lệ');
+    DATA = json; updateStatus('live');
+    populateFilters(); render();
+    document.getElementById('lastRefresh').textContent = new Date().toLocaleString('vi-VN');
+  } catch (err) {
+    console.error(err); updateStatus('error', err.message);
+    alert('Đồng bộ thất bại: ' + err.message);
+  } finally {
+    btn.classList.remove('spinning'); label.textContent = 'Refresh Data';
+  }
+}
+
+function updateStatus(state, info) {
+  const box = document.getElementById('statusBox');
+  const label = document.getElementById('statusLabel');
+  const detail = document.getElementById('statusDetail');
+  box.classList.remove('loading', 'error');
+  if (state === 'embedded') { label.innerHTML = '<span class="status-dot"></span>DỮ LIỆU NHÚNG'; detail.textContent = DATA.meta.total_loans + ' loans'; }
+  else if (state === 'live') { label.innerHTML = '<span class="status-dot"></span>ĐỒNG BỘ TRỰC TIẾP'; detail.textContent = new Date().toLocaleTimeString('vi-VN'); }
+  else if (state === 'loading') { box.classList.add('loading'); label.innerHTML = '<span class="status-dot"></span>ĐANG ĐỒNG BỘ'; detail.textContent = '—'; }
+  else if (state === 'error') { box.classList.add('error'); label.innerHTML = '<span class="status-dot"></span>LỖI KẾT NỐI'; detail.textContent = (info || '').substring(0, 40); }
+}
+
+function getBranchMap() {
+  const m = {};
+  DATA.dim_branches.forEach(b => { m[b.branch_id] = b; });
+  return m;
+}
+
+// Get filtered summary rows (by region & branch type)
+function getFilteredBranches() {
+  return DATA.summary_by_branch.filter(b => {
+    if (filters.region && b.region !== filters.region) return false;
+    if (filters.branchtype && b.branch_type !== filters.branchtype) return false;
+    return true;
+  });
+}
+
+function render() {
+  renderNPLHero();
+  renderRegBanner();
+  renderPLChart();
+  renderNPLLadder();
+  renderProductChart();
+  renderDepositChart();
+  renderSegmentChart();
+  renderScoreChart();
+  renderBranchTable();
+}
+
+// ========== NPL HERO ==========
+function renderNPLHero() {
+  const k = DATA.bank_kpis;
+  const branches = getFilteredBranches();
+
+  let totalLoan, totalDeposit, nplAmount, casaAmount;
+  if (filters.region || filters.branchtype) {
+    totalLoan = branches.reduce((s,b) => s + b.total_loans_vnd, 0);
+    totalDeposit = branches.reduce((s,b) => s + b.total_deposits_vnd, 0);
+    nplAmount = branches.reduce((s,b) => s + b.npl_amount_vnd, 0);
+    casaAmount = branches.reduce((s,b) => s + b.casa_deposit_vnd, 0);
+  } else {
+    totalLoan = k.total_loans_vnd;
+    totalDeposit = k.total_deposits_vnd;
+    nplAmount = k.npl_amount_vnd;
+    casaAmount = k.casa_amount_vnd;
+  }
+
+  const nplRate = totalLoan ? nplAmount / totalLoan * 100 : 0;
+  const casaRatio = totalDeposit ? casaAmount / totalDeposit * 100 : 0;
+
+  // NPL hero
+  const nplEl = document.getElementById('npl-value');
+  nplEl.innerHTML = nplRate.toFixed(2) + '<span class="unit">%</span>';
+  nplEl.className = 'npl-value' + (nplRate <= 2 ? ' good' : nplRate <= 3 ? ' warn' : ' alert');
+  nplEl.style.color = ''; // reset
+
+  const statusEl = document.getElementById('npl-status');
+  if (nplRate <= 2) { statusEl.textContent = '✓ EXCELLENT'; statusEl.className = 'npl-status good'; }
+  else if (nplRate <= 3) { statusEl.textContent = '○ WITHIN SBV LIMIT'; statusEl.className = 'npl-status warn'; }
+  else { statusEl.textContent = '✗ EXCEEDS SBV 3% LIMIT'; statusEl.className = 'npl-status alert'; }
+
+  document.getElementById('npl-detail').textContent = (nplAmount/1e9).toFixed(1) + ' tỷ NPL / ' + (totalLoan/1e12).toFixed(2) + ' nghìn tỷ tổng dư nợ';
+
+  // Mini KPIs
+  document.getElementById('kpi-loan').innerHTML = (totalLoan/1e12).toFixed(2) + '<span class="unit"> nghìn tỷ</span>';
+  document.getElementById('kpi-loan-sub').textContent = fmtInt(DATA.meta.total_loans) + ' khoản · ' + branches.length + ' chi nhánh';
+
+  document.getElementById('kpi-deposit').innerHTML = (totalDeposit/1e12).toFixed(2) + '<span class="unit"> nghìn tỷ</span>';
+  document.getElementById('kpi-deposit-sub').textContent = fmtInt(DATA.meta.total_deposits) + ' tài khoản';
+
+  const casaBadge = casaRatio >= 25 ? 'good' : casaRatio >= 15 ? 'warn' : 'alert';
+  document.getElementById('kpi-casa').innerHTML = casaRatio.toFixed(1) + '<span class="unit"> %</span>';
+  document.getElementById('kpi-casa-sub').innerHTML = 'Industry 20-40% <span class="badge ' + casaBadge + '">' + (casaRatio >= 25 ? 'Good' : casaRatio >= 15 ? 'Avg' : 'Low') + '</span>';
+
+  const nimBadge = k.nim_pct >= 3.5 ? 'good' : k.nim_pct >= 2.5 ? 'warn' : 'alert';
+  document.getElementById('kpi-nim').innerHTML = k.nim_pct.toFixed(2) + '<span class="unit"> %</span>';
+  document.getElementById('kpi-nim-sub').innerHTML = 'VN banks 2.5-4% <span class="badge ' + nimBadge + '">' + (k.nim_pct >= 3.5 ? 'Good' : 'Avg') + '</span>';
+
+  const cirBadge = k.cir_pct <= 45 ? 'good' : k.cir_pct <= 55 ? 'warn' : 'alert';
+  document.getElementById('kpi-cir').innerHTML = k.cir_pct.toFixed(1) + '<span class="unit"> %</span>';
+  document.getElementById('kpi-cir-sub').innerHTML = 'Target &lt;45% <span class="badge ' + cirBadge + '">' + (k.cir_pct <= 45 ? 'Good' : 'Watch') + '</span>';
+
+  document.getElementById('kpi-profit').innerHTML = (k.total_net_profit_vnd/15*12/1e9).toFixed(0) + '<span class="unit"> tỷ</span>';
+  document.getElementById('kpi-profit-sub').textContent = 'ROA ' + k.roa_pct + '% · ROE ' + k.roe_pct + '%';
+}
+
+// ========== REG COMPLIANCE BANNER ==========
+function renderRegBanner() {
+  const k = DATA.bank_kpis;
+  const items = [
+    { label: 'CAR (Capital Adequacy)', value: k.car_pct + '%', limit: 'Basel III min 8%, SBV 9%', status: k.car_pct >= 9 ? 'good' : 'alert' },
+    { label: 'LDR (Loan-to-Deposit)',  value: k.ldr_pct + '%', limit: 'SBV cap 85%',  status: k.ldr_pct <= 85 ? 'good' : 'alert' },
+    { label: 'NPL Ratio',              value: k.npl_rate_pct + '%', limit: 'SBV max 3%', status: k.npl_rate_pct <= 2 ? 'good' : k.npl_rate_pct <= 3 ? 'warn' : 'alert' },
+    { label: 'ROA',                    value: k.roa_pct + '%', limit: 'Benchmark >1.5%', status: k.roa_pct >= 1.5 ? 'good' : k.roa_pct >= 1 ? 'warn' : 'alert' },
+    { label: 'ROE',                    value: k.roe_pct + '%', limit: 'Benchmark >15%', status: k.roe_pct >= 15 ? 'good' : k.roe_pct >= 10 ? 'warn' : 'alert' }
+  ];
+  document.getElementById('regBanner').innerHTML = items.map(r => `
+    <div class="reg-item">
+      <span class="reg-light ${r.status}"></span>
+      <div class="reg-label">${r.label}</div>
+      <div class="reg-value ${r.status}">${r.value}</div>
+      <div class="reg-limit">${r.limit}</div>
+    </div>
+  `).join('');
+}
+
+// ========== P&L Chart ==========
+function renderPLChart() {
+  const data = DATA.monthly_pl;
+  const months = data.map(d => d.month);
+
+  if (charts.pl) charts.pl.destroy();
+  charts.pl = new Chart(document.getElementById('plChart'), {
+    data: {
+      labels: months,
+      datasets: [
+        { type: 'bar', label: 'NII (tỷ)', data: data.map(d => Math.round(d.nii_vnd/1e9)), backgroundColor: PALETTE.accent+'C0', borderWidth: 0, yAxisID: 'y', order: 3 },
+        { type: 'bar', label: 'Fee income', data: data.map(d => Math.round(d.fee_income_vnd/1e9)), backgroundColor: PALETTE.gold+'C0', borderWidth: 0, yAxisID: 'y', order: 3, stack: 'income' },
+        { type: 'line', label: 'Net Profit', data: data.map(d => Math.round(d.net_profit_vnd/1e9)), borderColor: PALETTE.sage, backgroundColor: 'transparent', borderWidth: 2.5, tension: 0.3, pointRadius: 3, yAxisID: 'y', order: 1 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 10, padding: 12, font: { size: 10 } } },
+        tooltip: { backgroundColor: PALETTE.ink, padding: 10, cornerRadius: 0,
+          callbacks: { label: c => c.dataset.label + ': ' + c.parsed.y + ' tỷ VND' } }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: PALETTE.mute, font: { size: 9, family: "'JetBrains Mono', monospace" } } },
+        y: { beginAtZero: true, grid: { color: PALETTE.line }, ticks: { color: PALETTE.mute, font: { size: 10, family: "'JetBrains Mono', monospace" }, callback: v => v + ' tỷ' } }
+      }
+    }
+  });
+}
+
+// ========== NPL LADDER ==========
+function renderNPLLadder() {
+  const groups = DATA.loans_by_status;
+  const maxAmount = Math.max(...groups.map(g => g.amount));
+
+  const groupNum = (name) => {
+    if (name.includes('Nhóm 1')) return 1;
+    if (name.includes('Nhóm 2')) return 2;
+    if (name.includes('Nhóm 3')) return 3;
+    if (name.includes('Nhóm 4')) return 4;
+    if (name.includes('Nhóm 5')) return 5;
+    return 1;
+  };
+
+  const sorted = [...groups].sort((a,b) => groupNum(a.loan_status) - groupNum(b.loan_status));
+
+  document.getElementById('nplLadder').innerHTML = sorted.map(g => {
+    const num = groupNum(g.loan_status);
+    const barPct = (g.amount / maxAmount * 100).toFixed(1);
+    return `
+      <div class="npl-group-row group-${num}">
+        <div class="npl-group-name">${g.loan_status}</div>
+        <div class="npl-bar-track"><div class="npl-bar-fill g${num}" style="width: ${barPct}%"></div></div>
+        <div class="npl-count">${fmtInt(g.count)} loans</div>
+        <div class="npl-amount">${(g.amount/1e9).toFixed(0)} tỷ</div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ========== Product Chart ==========
+function renderProductChart() {
+  const data = [...DATA.loans_by_product].sort((a,b) => b.amount - a.amount);
+
+  if (charts.product) charts.product.destroy();
+  charts.product = new Chart(document.getElementById('productChart'), {
+    data: {
+      labels: data.map(d => d.sub_category),
+      datasets: [
+        { type: 'bar', label: 'Outstanding (tỷ)', data: data.map(d => Math.round(d.amount/1e9)), backgroundColor: data.map(d => PALETTE.productColors[d.sub_category] || PALETTE.mute), borderWidth: 0, yAxisID: 'y', order: 2 },
+        { type: 'line', label: 'NPL rate %', data: data.map(d => d.npl_rate_pct), borderColor: PALETTE.alert, backgroundColor: 'transparent', borderWidth: 2.5, tension: 0.3, pointRadius: 5, pointBackgroundColor: PALETTE.alert, yAxisID: 'y1', order: 1 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 10, padding: 12, font: { size: 10 } } },
+        tooltip: { backgroundColor: PALETTE.ink, padding: 10, cornerRadius: 0,
+          callbacks: { label: c => {
+            if (c.dataset.label === 'NPL rate %') return 'NPL: ' + c.parsed.y + '%';
+            return c.dataset.label + ': ' + fmtInt(c.parsed.y) + ' tỷ';
+          }}}
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: PALETTE.ink, font: { size: 10, weight: 500 }, maxRotation: 20, minRotation: 0 } },
+        y: { position: 'left', beginAtZero: true, grid: { color: PALETTE.line }, ticks: { color: PALETTE.mute, font: { size: 10, family: "'JetBrains Mono', monospace" }, callback: v => v + ' tỷ' } },
+        y1: { position: 'right', beginAtZero: true, grid: { display: false }, ticks: { color: PALETTE.alert, font: { size: 10, family: "'JetBrains Mono', monospace", weight: 600 }, callback: v => v + '%' } }
+      }
+    }
+  });
+}
+
+// ========== Deposit Chart ==========
+function renderDepositChart() {
+  const data = DATA.deposits_by_type;
+
+  if (charts.deposit) charts.deposit.destroy();
+  charts.deposit = new Chart(document.getElementById('depositChart'), {
+    type: 'doughnut',
+    data: {
+      labels: data.map(d => d.sub_category),
+      datasets: [{
+        data: data.map(d => Math.round(d.amount/1e9)),
+        backgroundColor: data.map(d => PALETTE.depositColors[d.sub_category] || PALETTE.mute),
+        borderColor: '#FFFFFF', borderWidth: 3
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '62%',
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 10, padding: 10, font: { size: 11 } } },
+        tooltip: { backgroundColor: PALETTE.ink, padding: 10, cornerRadius: 0,
+          callbacks: { label: c => {
+            const total = c.dataset.data.reduce((a,b)=>a+b,0);
+            return c.label + ': ' + fmtInt(c.parsed) + ' tỷ (' + ((c.parsed/total)*100).toFixed(1) + '%)';
+          } } }
+      }
+    }
+  });
+}
+
+// ========== Segment Chart ==========
+function renderSegmentChart() {
+  const data = [...DATA.loans_by_segment].sort((a,b) => b.amount - a.amount);
+
+  if (charts.segment) charts.segment.destroy();
+  charts.segment = new Chart(document.getElementById('segmentChart'), {
+    data: {
+      labels: data.map(d => d.customer_segment),
+      datasets: [
+        { type: 'bar', label: 'Outstanding (tỷ)', data: data.map(d => Math.round(d.amount/1e9)), backgroundColor: data.map(d => PALETTE.segmentColors[d.customer_segment] || PALETTE.mute), borderWidth: 0, yAxisID: 'y', order: 2 },
+        { type: 'line', label: 'NPL rate %', data: data.map(d => d.npl_rate_pct), borderColor: PALETTE.alert, backgroundColor: 'transparent', borderWidth: 2.5, tension: 0.3, pointRadius: 5, yAxisID: 'y1', order: 1 }
+      ]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 10, padding: 12, font: { size: 10 } } },
+        tooltip: { backgroundColor: PALETTE.ink, padding: 10, cornerRadius: 0 }
+      },
+      scales: {
+        x: { position: 'bottom', beginAtZero: true, grid: { color: PALETTE.line }, ticks: { color: PALETTE.mute, font: { size: 10, family: "'JetBrains Mono', monospace" }, callback: v => v + ' tỷ' } },
+        y: { grid: { display: false }, ticks: { color: PALETTE.ink, font: { size: 11, weight: 500 } } },
+        y1: { position: 'top', beginAtZero: true, grid: { display: false }, ticks: { color: PALETTE.alert, font: { size: 10, family: "'JetBrains Mono', monospace", weight: 600 }, callback: v => v + '%' } }
+      }
+    }
+  });
+}
+
+// ========== Score Chart (stacked) ==========
+function renderScoreChart() {
+  const bands = ['Poor (<550)', 'Fair (550-620)', 'Good (620-680)', 'Very Good (680-720)', 'Excellent (720+)'];
+  const performing = bands.map(b => {
+    const r = DATA.score_distribution.find(x => x.score_band === b && x.is_npl === false);
+    return r ? r.count : 0;
+  });
+  const npl = bands.map(b => {
+    const r = DATA.score_distribution.find(x => x.score_band === b && x.is_npl === true);
+    return r ? r.count : 0;
+  });
+
+  if (charts.score) charts.score.destroy();
+  charts.score = new Chart(document.getElementById('scoreChart'), {
+    type: 'bar',
+    data: {
+      labels: bands,
+      datasets: [
+        { label: 'Performing', data: performing, backgroundColor: PALETTE.sage, borderWidth: 0, stack: 'score' },
+        { label: 'NPL', data: npl, backgroundColor: PALETTE.alert, borderWidth: 0, stack: 'score' }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 10, padding: 12, font: { size: 10 } } },
+        tooltip: { backgroundColor: PALETTE.ink, padding: 10, cornerRadius: 0 }
+      },
+      scales: {
+        x: { stacked: true, grid: { display: false }, ticks: { color: PALETTE.ink, font: { size: 10 }, maxRotation: 20, minRotation: 0 } },
+        y: { stacked: true, beginAtZero: true, grid: { color: PALETTE.line }, ticks: { color: PALETTE.mute, font: { size: 10, family: "'JetBrains Mono', monospace" } } }
+      }
+    }
+  });
+}
+
+// ========== Branch Scorecard Table ==========
+function renderBranchTable() {
+  const tbody = document.getElementById('branchBody');
+  const rows = getFilteredBranches();
+
+  tbody.innerHTML = rows.map(r => {
+    const ldrClass = r.ldr_pct <= 85 ? 'good' : 'alert';
+    const casaClass = r.casa_ratio_pct >= 25 ? 'good' : r.casa_ratio_pct >= 15 ? 'warn' : 'alert';
+    const nplClass = r.npl_rate_pct <= 2 ? 'good' : r.npl_rate_pct <= 3 ? 'warn' : 'alert';
+
+    return `
+      <tr>
+        <td><div class="branch-name">${r.branch_name}</div><span style="font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--ink-mute);">${r.branch_type} · ${r.employees} nhân sự</span></td>
+        <td><span class="region-pill">${r.region}</span></td>
+        <td class="num">${fmtInt(r.total_customers)}</td>
+        <td class="num">${(r.total_loans_vnd/1e9).toFixed(0)}</td>
+        <td class="num">${(r.total_deposits_vnd/1e9).toFixed(0)}</td>
+        <td class="num"><span class="badge ${ldrClass}">${r.ldr_pct}%</span></td>
+        <td class="num"><span class="badge ${casaClass}">${r.casa_ratio_pct}%</span></td>
+        <td class="num"><span class="badge ${nplClass}">${r.npl_rate_pct}%</span></td>
+      </tr>
+    `;
+  }).join('');
+}
+
+init();
+</script>
+</body>
+</html>
